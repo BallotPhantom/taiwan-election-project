@@ -3666,7 +3666,7 @@
       // 之前的格子由縣市數字按比例回推（build_live2026_replay.py backfill_cec_towns / backfill_cec_council）
       (f.est && CLOCK != null ? (function () {
         var z = [];
-        if (raceOf(f) === 'R') { if (f.est.C_until && CLOCK < f.est.C_until) z.push(T('公投鄉鎮', 'referendum townships')); }   // (公投鄉鎮一律是推算：最終票數 × 開票比例，再對齊中選會全國數字)
+        if (raceOf(f) === 'R') { if ((f.est.R_until || f.est.C_until) && CLOCK < (f.est.R_until || f.est.C_until)) z.push(T('公投鄉鎮', 'referendum townships')); }   // (公投鄉鎮一律是推算：最終票數 × 開票比例，再對齊中選會全國數字)
         else if (f.est.T_until && CLOCK < f.est.T_until) z.push(T('鄉鎮', 'townships'));
         if (raceOf(f) !== 'R' && f.est.C_until && CLOCK < f.est.C_until + 3) z.push(T('議員', 'councils'));
         return z.length ? '<span class="pg">' + T('・' + z.join('、') + '為推算', ' · ' + z.join(' & ') + ' estimated') + '</span>' : '';
@@ -3915,6 +3915,9 @@
       // the replay's 「模擬電視台」 (build_live2026_replay.py add_sim_tv, user 2026-11-26): say plainly they are synthetic
       ((R26 && R26.sim_a) || (REH && REH.sim_a) ? '<div>' + T('「2022 排練」與「2026 重播」裡的「模擬電視台 A／B／C」是程式產生的合成資料，不是任何真實電視台的數字，只用來示範電視台報票「先衝高、再校正回歸」的現象；最後都收回中選會的最終票數。',
         'In the 2022 rehearsal and the 2026 replay, 「Simulated TV A / B / C」 are synthetic data made by a program, not any real station\'s numbers. They only illustrate how TV counts run ahead and are later corrected; each ends at the CEC final count.') + '</div>' : '') +
+      // 2026 重播中選會欄的來源（2026-11-29 使用者「加」）：交接前的縣市長、整晚議員取自天下雜誌開票回看頁（中選會數字）
+      (R26 ? '<div>' + T('「2026 重播」中選會那一欄：19:15–19:30 以前的縣市長（縣市與鄉鎮）與整晚的議員開票過程，取自天下雜誌開票回看頁（資料來源：中選會，約每 10 分鐘一筆，中間以直線補足）；之後的縣市長是本頁當晚每分鐘記錄的中選會數字。公投全國數字取自自由時報轉載的中選會數字，各鄉鎮與縣市的公投數字為推算。',
+        'In the 2026 replay\'s CEC column, mayoral counts (counties and townships) before about 19:15–19:30 and the council counts all night come from CommonWealth Magazine\'s results replay page (source: CEC; one point about every 10 minutes, straight lines in between); mayoral counts after that are this page\'s own minute-by-minute record of the CEC numbers. National referendum totals are the CEC numbers as relayed by the Liberty Times; referendum figures by township and county are estimates.') + '</div>' : '') +
       '<h4>' + T('2026 各家開票網站', '2026 results pages') + '</h4><ul>' + OUTLETS.map(function (o) {
         var nm = esc(lang === 'en' ? o.en : o.zh);
         return '<li><span>' + (o.url ? '<a href="' + esc(o.url) + '" target="_blank" rel="noopener noreferrer">' + nm + '</a>' : nm) + '</span>' +
