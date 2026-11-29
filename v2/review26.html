@@ -69,7 +69,7 @@
 </div>
 <div id="rv"></div>
 
-<script src="data_review26.js?v=20261128d"></script>
+<script src="data_review26.js?v=20261129a"></script>
 <script src="m/data_names_m.js?v=20261101p96"></script>
 <script>
 (function () {
@@ -258,11 +258,11 @@
 
     // 6. method
     h += '<div class="note">' + T(
-      '<b>怎麼比</b>：預測是 11/18 封關前網站上最後公開的版本（' + R.polls + ' 筆民調；民調依機構傾向與委託方降權、時間衰減加權，部分候選人參考歷史得票），模型選前凍結、選後沒有改、也沒有重算。結果是中選會的最終得票（新竹縣中選會網站停在 491/492 所，照實使用）。<br>' +
+      '<b>怎麼比</b>：預測是 11/18 封關前網站上最後公開的版本（' + R.polls + ' 筆民調；民調依機構傾向與委託方降權、時間衰減加權，部分候選人參考歷史得票），模型選前凍結、選後沒有改、也沒有重算。結果是中選會的最終得票（22 縣市全部開完）。<br>' +
       '<b>指標</b>：MAE／RMSE 是預測得票率中位數與實際得票率的差；前兩名差距是預測的領先幅度與實際領先幅度的差；Brier 分數用標準的多類別定義：每個縣市把每位候選人「當選機率 − 實際結果（當選 1、落選 0）」的平方加總（0 到 2），再對 22 縣市平均；Log loss 是實際當選人被給的機率取 −ln 後的平均，對「很有把握卻猜錯」罰得特別重。兩者都附上「每縣市主要候選人平分機率」的基準作對照。沒有任何落選人被給到 90% 以上的當選機率（最高是雲林張嘉郡 ' + Math.round(S.max_loser_prob * 100) + '%）。80% 區間是模擬結果的第 10 到第 90 百分位。<br>' +
       '<b>主要發現</b>：區間太窄（涵蓋率 ' + Math.round(S.cover[0] / S.cover[1] * 100) + '%，應約 80%），代表模型對單一縣市的不確定性估得不夠；中位數整體沒有黨派偏差（平均偏差 ' + (S.bias > 0 ? '+' : '') + S.bias.toFixed(1) + ' 個百分點）。<br>' +
       '這是研究性質的推估，不是官方數字；本頁只為事後檢討，不代表對任何候選人或政黨的立場。',
-      '<b>Method</b>: the forecast is the last version public before the 11/18 blackout (' + R.polls + ' polls; polls discounted by pollster lean and sponsor, weighted by recency, some candidates anchored on past results). The model was frozen before the vote and was neither changed nor re-run afterwards. Results are the CEC final counts (Hsinchu County’s CEC page stopped at 491/492 stations and is used as is).<br>' +
+      '<b>Method</b>: the forecast is the last version public before the 11/18 blackout (' + R.polls + ' polls; polls discounted by pollster lean and sponsor, weighted by recency, some candidates anchored on past results). The model was frozen before the vote and was neither changed nor re-run afterwards. Results are the CEC final counts (all 22 races fully counted).<br>' +
       '<b>Metrics</b>: MAE / RMSE compare the forecast median share with the actual share; the margin error compares the forecast lead with the actual lead; the Brier score uses the standard multi-class form — per county, the sum over candidates of (win chance − outcome)² with 1 for the winner and 0 otherwise (0 to 2), averaged over the 22 counties; log loss is the mean of −ln(the chance given to the actual winner), which punishes confident misses hardest. Both are shown against an equal-odds baseline (the main candidates in each county given equal chances). No losing candidate had been given 90 % or more (the highest was ' + Math.round(S.max_loser_prob * 100) + ' %, Yunlin). The 80 % range is the 10th–90th percentile of the simulations.<br>' +
       '<b>Main finding</b>: the ranges were too narrow (' + Math.round(S.cover[0] / S.cover[1] * 100) + ' % coverage against ~80 %): the model underrated the uncertainty of single races. The medians show no party lean overall (mean bias ' + (S.bias > 0 ? '+' : '') + S.bias.toFixed(1) + ' points).<br>' +
       'A research estimate, not official figures; this page is a post-election review and takes no side.') + '</div>';

@@ -385,7 +385,7 @@
 <script src="data_turnout_prior.js?v=20261108a"></script>
 <script src="data_call_model.js?v=20261108e"></script>
 <script src="data_watch26.js?v=20261114a"></script>
-<script src="data_referendum.js?v=20261109a"></script>
+<script src="data_referendum.js?v=20261129a"></script>
 <script src="live-turnout.js?v=20261108f"></script>
 <script>
 (function () {
@@ -1369,7 +1369,7 @@
   function buildReplay26(R) {
     var FR = R.frames || [], feeds = {};
     Object.keys(R.src || {}).forEach(function (k) {
-      var S = R.src[k], f = feeds[k] = { key: k, label: S.label, ts: null, T: {}, C: {}, M: {}, year: String(R.year || '2026'), sim: true, replay: true };
+      var S = R.src[k], f = feeds[k] = { key: k, label: S.label, ts: null, T: {}, C: {}, M: {}, year: String(R.year || '2026'), sim: true, replay: true, est: (R.est || {})[k] || null };
       function cursor() { return { i: 0, V: { M: {}, T: {}, C: {} }, P: {}, F: {}, R: null }; }
       function advance(cur, t) {
         for (; cur.i < FR.length && FR[cur.i].t <= t; cur.i++) {
@@ -2534,6 +2534,13 @@
         var k = f.T && f.T[tc] ? tcProg(f, snap, tc) : nat; if (k <= 0) return;
         acc[tc] = { a: R.T[tc][0] * k, d: R.T[tc][1] * k }; pr[tc] = k; pw[tc] = 1;
       });
+      // 2026 重播（2026-11-29 使用者「公投也有嘗試回放嗎」）：鄉鎮 = 最終票數 × 該鄉鎮縣市長已開比例，加起來比中選會當下的
+      // 全國公投數字少 5–19%（公投各鄉鎮報得比縣市長稍快）→ 同意、不同意各自等比例放大到中選會當下的全國數字，縣市小卡加總也就一致
+      if (R && f.replay && snap.R && (snap.R[0] + snap.R[1]) > 0) {
+        var sa = 0, sd = 0; Object.keys(acc).forEach(function (tc) { sa += acc[tc].a; sd += acc[tc].d; });
+        var ka = sa ? snap.R[0] / sa : 1, kd = sd ? snap.R[1] / sd : 1;
+        Object.keys(acc).forEach(function (tc) { var x = acc[tc]; x.a = Math.min(R.T[tc][0], x.a * ka); x.d = Math.min(R.T[tc][1], x.d * kd); });
+      }
     }
     var T = {}, P = {};
     Object.keys(acc).forEach(function (tc) {
@@ -2850,7 +2857,8 @@
   }, true);
   function phPlace(f, snap) {
     var list = document.getElementById('ph-list'), more = document.getElementById('ph-more');
-    var rank = function (cc) { return cc === FILTER ? 0 : CCTOSS[cc] ? 1 : f && snap && f.finalAt('M', cc, snap) ? 3 : 2; };
+    var refM = !!(f && raceOf(f) === 'R');   // 公投模式沒有「拉鋸中」這組（縣市長的拉鋸）
+    var rank = function (cc) { return cc === FILTER ? 0 : !refM && CCTOSS[cc] ? 1 : f && snap && f.finalAt('M', cc, snap) ? 3 : 2; };
     var ccs = GEO.filter(function (cc) { return CSIDE[cc] || cc === FILTER; });
     ccs.sort(function (a, b) { return rank(a) - rank(b) || GEO.indexOf(a) - GEO.indexOf(b); });
     var key = T('z', 'e') + '|' + ccs.map(function (cc) { return cc + rank(cc); }).join(',');
@@ -3029,7 +3037,7 @@
       if (el._ctx !== ctx) { ctEl.textContent = ctx; el._ctx = ctx; }
       if (el._ctc !== ctc) { el.style.setProperty('--tc', ctc); el._ctc = ctc; }
       el.classList.toggle('solo', !!top && top.length < 2);
-      el.classList.toggle('toss-on', !!CCTOSS[cc]);
+      el.classList.toggle('toss-on', !RQ && !!CCTOSS[cc]);   // (公投模式不亮縣市長拉鋸)
       el.style.setProperty('--pc', p ? colorOf(p) : '#9aa1b2');
       [0, 1].forEach(function (k) {   // the two leading candidates: name, votes, a bar ∝ their share, in their own party colour
         var c = top && top[k], ln = el.querySelector('.c' + k), bar = el.querySelector('.b' + k), cp = c ? colorOf(pc('M', cc, c, f.year) || 'other') : '#9aa1b2';
@@ -3570,7 +3578,11 @@
     return bb;
   }
   function ccFxDraw(now) {
-    var ccs = Object.keys(CCTOSS).filter(function (cc) { return CCTOSS[cc] && LF_COUNTY[cc] && (!FILTER || cc === FILTER); });
+    // 公投模式不畫縣市長的拉鋸黃框和領先翻轉漣漪（2026-11-29 使用者「公投還是出現縣市長 toss up 的動畫」）：小卡講的是公投，
+    // 黃框會讓人以為公投在拉鋸
+    var fR = FEEDS[SRC], refMode = !!(fR && raceOf(fR) === 'R');
+    if (refMode) CCRIP.length = 0;
+    var ccs = refMode ? [] : Object.keys(CCTOSS).filter(function (cc) { return CCTOSS[cc] && LF_COUNTY[cc] && (!FILTER || cc === FILTER); });
     gTr.globalCompositeOperation = 'source-over'; gTr.lineJoin = 'round';
     if (ccs.length) {
       var k = REDUCED ? 0.6 : 0.5 - 0.5 * Math.cos(now / CC_PULSE * 2 * Math.PI), path = new Path2D();
@@ -3649,7 +3661,16 @@
     var m = document.getElementById('hud-m');
     var pct = f.sim && fin ? Math.round(all / fin * 100) : null, wide = SW > 640;
     m.innerHTML = '<div class="clk">' + (f.sim ? hhmm(CLOCK) + (f.replay ? T('（重播）', ' (replay)') : T('（模擬）', ' (simulated)')) : (f.ts ? T('最後更新 ', 'Updated ') + f.ts : T('尚無資料', 'No data yet'))) +
-      (wide && pct != null ? '<span class="pg">' + T('・縣市長票已開出 ' + pct + '%', ' · ' + pct + '% of mayoral votes counted') + '</span>' : '') + '</div>' +
+      (wide && pct != null ? '<span class="pg">' + T('・縣市長票已開出 ' + pct + '%', ' · ' + pct + '% of mayoral votes counted') + '</span>' : '') +
+      // 推算時段（2026-11-29 使用者「好」「中選會的也還原吧」）：當晚中選會鄉鎮層 19:15–19:30 才開始記錄、議員只有最終結果，
+      // 之前的格子由縣市數字按比例回推（build_live2026_replay.py backfill_cec_towns / backfill_cec_council）
+      (f.est && CLOCK != null ? (function () {
+        var z = [];
+        if (raceOf(f) === 'R') { if (f.est.C_until && CLOCK < f.est.C_until) z.push(T('公投鄉鎮', 'referendum townships')); }   // (公投鄉鎮一律是推算：最終票數 × 開票比例，再對齊中選會全國數字)
+        else if (f.est.T_until && CLOCK < f.est.T_until) z.push(T('鄉鎮', 'townships'));
+        if (raceOf(f) !== 'R' && f.est.C_until && CLOCK < f.est.C_until + 3) z.push(T('議員', 'councils'));
+        return z.length ? '<span class="pg">' + T('・' + z.join('、') + '為推算', ' · ' + z.join(' & ') + ' estimated') + '</span>' : '';
+      })() : '') + '</div>' +
       refHtml(f, snap, all, fin) +
       (!wide && pct != null ? '<div class="prog">' + T('縣市長票已開出 ' + Math.round(all / fin * 100) + '%（以這個來源的最終票數計）', Math.round(all / fin * 100) + '% of this source\'s final mayoral count') + '</div>' : '');   // (the 「來源：…」 line removed, user 2026-11-08: 「來源：自由時報.....刪掉」)
   }
