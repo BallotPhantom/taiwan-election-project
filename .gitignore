@@ -9,6 +9,7 @@
 
 # Allow the files council.html/test.html/live2026.html actually depend on
 !index.html
+!v1.html
 !LICENSE
 !robots.txt
 !council.html

@@ -178,7 +178,11 @@
   body.h-history .hbg-history, body.h-profile .hbg-profile, body.h-night .hbg-night, body.h-predict .hbg-predict { opacity: .45; }
   .quad { backdrop-filter: blur(2px); background: rgba(11,13,18,.55); }
   @media (max-width: 720px), (prefers-reduced-motion: reduce) { .hbg { transition: none; } }
-  @media (max-width: 720px) { .hbg { display: none; } }
+  /* phones (user 2026-11-29: 「四格的模式應該也要比照目前點某一個就出現背景該模式的模糊」): no hover — the first tap on a mode
+     shows its page behind and marks the card, a second tap opens it */
+  .quad.sel { border-color: rgba(255,255,255,.45) !important; background: rgba(255,255,255,.06) !important; }
+  .tap-hint { display: none; font-size: 11.5px; color: rgba(231,234,240,.7); }
+  .quad.sel .tap-hint { display: inline; }
 </style>
 </head>
 <body>
@@ -198,7 +202,7 @@
     </div>
   </header>
   <!-- phones (user 2026-10-31): the map pages are heavy; the light 2026 forecast page is offered up front -->
-  <div class="m-hint"><span data-zh="手機版：" data-en="Phone pages: ">手機版：</span><a href="m/predict.html"><span data-zh="2026 預測" data-en="2026 forecast">2026 預測</span></a>・<a href="m/history.html"><span data-zh="歷屆選舉" data-en="History">歷屆選舉</span></a>・<a href="m/profile.html"><span data-zh="縣市概覽" data-en="Profile">縣市概覽</span></a></div>
+  <div class="m-hint"><span data-zh="手機版：" data-en="Phone pages: ">手機版：</span><a href="review26.html"><span data-zh="2026 預測檢討" data-en="2026 forecast review">2026 預測檢討</span></a>・<a href="m/history.html"><span data-zh="歷屆選舉" data-en="History">歷屆選舉</span></a>・<a href="m/profile.html"><span data-zh="縣市概覽" data-en="Profile">縣市概覽</span></a></div>
 
   <main class="cycle" aria-label="選舉循環 Election cycle">
     <!-- 01 · past -->
@@ -245,10 +249,9 @@
       <div class="viz" aria-hidden="true">
         <svg viewBox="0 0 400 112" preserveAspectRatio="none" id="viz-predict"></svg>
       </div>
-      <p class="q-d" data-zh="2026 縣市長：彙整民調估計得票與勝選機率，民調越少外框虛線越明顯。" data-en="2026 mayors: polls combined into vote shares and win probabilities, with a bolder dashed outline where polls are scarce.">2026 縣市長：彙整民調估計得票與勝選機率，民調越少外框虛線越明顯。</p>
+      <p class="q-d" data-zh="2026 縣市長：選後檢討，封關預測對照中選會最終結果。" data-en="2026 mayors: the post-election review, the final forecast against the official results.">2026 縣市長：選後檢討，封關預測對照中選會最終結果。</p>
       <div class="q-foot">
-        <a class="go-link" href="predict.html"><span data-zh="2026 縣市長預測 →" data-en="2026 mayoral forecast →">2026 縣市長預測 →</span></a>
-        <a class="go-link" href="m/predict.html"><span data-zh="手機版 →" data-en="Mobile version →">手機版 →</span></a>
+        <a class="go-link" href="review26.html"><span data-zh="2026 預測檢討 →" data-en="2026 forecast review →">2026 預測檢討 →</span></a>
         <a class="go-link" href="rallies.html" data-local-only><span data-zh="2026 造勢地圖 →" data-en="2026 campaign rallies →">2026 造勢地圖 →</span></a>
         <a class="go-link" href="predict2028.html" data-local-only><span data-zh="2028 大選預測 →" data-en="2028 forecast →">2028 大選預測 →</span></a>
         <a class="go-link" href="byelect.html" data-local-only><span data-zh="2027 立委補選預測 →" data-en="2027 by-election forecast →">2027 立委補選預測 →</span></a>
@@ -277,7 +280,7 @@
 
   <footer>
     <span data-zh="個人非商業專案。選舉資料：中央選舉委員會；原住民族部落：原住民族委員會；人口：內政部戶政司。" data-en="Personal, non-commercial project. Election data: Central Election Commission; Indigenous communities: Council of Indigenous Peoples; population: Ministry of the Interior.">個人非商業專案。選舉資料：中央選舉委員會；原住民族部落：原住民族委員會；人口：內政部戶政司。</span>
-    <a href="../index.html" data-zh="← V1 首頁" data-en="← V1 home">← V1 首頁</a>
+    <a href="../v1.html" data-zh="舊版（V1）" data-en="Old version (V1)">舊版（V1）</a>
   </footer>
 </div>
 
@@ -440,11 +443,28 @@
   });
 </script>
 <script>
+  var TOUCH = window.matchMedia && matchMedia('(hover: none)').matches;
   // hover a mode → its page shows faintly behind; the images are re-shot from the pages as published (make_home_bg.py, run by publish.sh)
   [['q-history','history'],['q-profile','profile'],['q-night','night'],['q-predict','predict']].forEach(function (p) {
     var el = document.querySelector('.' + p[0]); if (!el) return;
-    el.addEventListener('mouseenter', function () { document.body.classList.add('h-' + p[1]); });
-    el.addEventListener('mouseleave', function () { document.body.classList.remove('h-' + p[1]); });
+    el.addEventListener('mouseenter', function () { if (!TOUCH) document.body.classList.add('h-' + p[1]); });
+    el.addEventListener('mouseleave', function () { if (!TOUCH) document.body.classList.remove('h-' + p[1]); });
+    // touch: first tap = show (background + marked card + 「再點一次進入」), second tap = open; the forecast card's own links open directly
+    var foot = el.querySelector('.q-foot');
+    if (foot) { var h = document.createElement('span'); h.className = 'tap-hint'; h.setAttribute('data-zh', '再點一次進入'); h.setAttribute('data-en', 'Tap again to open');
+      h.textContent = document.documentElement.lang === 'en' ? 'Tap again to open' : '再點一次進入'; if (p[0] !== 'q-predict') foot.appendChild(h); }
+    el.addEventListener('click', function (e) {
+      if (!TOUCH || el.classList.contains('sel') || (p[0] === 'q-predict' && e.target.closest('a'))) return;
+      e.preventDefault();
+      document.querySelectorAll('.quad.sel').forEach(function (q) { q.classList.remove('sel'); });
+      ['history', 'profile', 'night', 'predict'].forEach(function (m) { document.body.classList.remove('h-' + m); });
+      el.classList.add('sel'); document.body.classList.add('h-' + p[1]);
+    });
+  });
+  document.addEventListener('click', function (e) {   // a tap outside the modes clears the preview
+    if (!TOUCH || e.target.closest('.quad')) return;
+    document.querySelectorAll('.quad.sel').forEach(function (q) { q.classList.remove('sel'); });
+    ['history', 'profile', 'night', 'predict'].forEach(function (m) { document.body.classList.remove('h-' + m); });
   });
 </script>
 </body>
