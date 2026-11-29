@@ -2,7 +2,7 @@
 
 **Interactive geospatial visualization and forecasting of Taiwan's elections — thirty years of results down to the village, a 2026 mayoral forecast, and a live election-night map.**
 
-**Live site:** https://BallotPhantom.github.io/tawain-election-project/v2/index.html (desktop; a mobile version is linked from the home page)
+**Live site:** https://BallotPhantom.github.io/taiwan-election-project/v2/index.html (desktop; a mobile version is linked from the home page)
 
 ---
 
